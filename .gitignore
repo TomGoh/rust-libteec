@@ -1,2 +1,5 @@
 /target
 Cargo.lock
+
+c-examples/box_test
+c-examples/ca_test
