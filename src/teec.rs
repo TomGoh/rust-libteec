@@ -7,7 +7,6 @@
 #![allow(non_snake_case)]
 
 use std::{
-    collections::HashMap,
     ffi::{c_char, c_void},
     ptr,
     ptr::NonNull,
@@ -18,6 +17,7 @@ use std::{
 };
 
 use bincode::config;
+use dashmap::DashMap;
 use log::{debug, error};
 use once_cell::sync::Lazy;
 use uuid::Uuid;
@@ -28,13 +28,13 @@ use crate::{Error, ErrorKind, ErrorOrigin, Result, raw};
 
 const SHM_FLAG_BUFFER_ALLOCED: u32 = 1 << 0;
 
-type ContextMap = HashMap<i32, Arc<Mutex<CcClient>>>;
-type SharedMemoryMap = HashMap<i32, Vec<u8>>;
+type ContextMap = DashMap<i32, Arc<Mutex<CcClient>>>;
+type SharedMemoryMap = DashMap<i32, Vec<u8>>;
 
 static TEEC_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
-static CONTEXT_ID_COUNTER: Lazy<Mutex<AtomicI32>> = Lazy::new(|| Mutex::new(AtomicI32::new(-1)));
-static CONTEXTS: Lazy<Mutex<ContextMap>> = Lazy::new(|| Mutex::new(HashMap::new()));
-static SHMS: Lazy<Mutex<SharedMemoryMap>> = Lazy::new(|| Mutex::new(HashMap::new()));
+static CONTEXT_ID_COUNTER: Lazy<AtomicI32> = Lazy::new(|| AtomicI32::new(-1));
+static CONTEXTS: Lazy<ContextMap> = Lazy::new(|| DashMap::new());
+static SHMS: Lazy<SharedMemoryMap> = Lazy::new(|| DashMap::new());
 
 // 安全指针操作模块，封装 unsafe 操作并提供错误处理
 mod safe_ptr {
@@ -132,7 +132,7 @@ impl ContextManager {
         let ctx_id: i32 = ctx_ref.imp.fd;
         let client_arc = Arc::new(Mutex::new(client));
 
-        CONTEXTS.lock()?.insert(ctx_id, client_arc);
+        CONTEXTS.insert(ctx_id, client_arc);
         Ok(())
     }
 
@@ -143,10 +143,8 @@ impl ContextManager {
             // `as_mut()` 是安全的，因为指针已检查且在此借用中我们拥有独占访问权。
             let ctx_ref = unsafe { ctx_nn.as_mut() };
             let ctx_id = ctx_ref.imp.fd;
-            if let Ok(mut contexts) = CONTEXTS.lock() {
-                contexts.remove(&ctx_id);
-                ctx_ref.imp.fd = -1;
-            }
+            CONTEXTS.remove(&ctx_id);
+            ctx_ref.imp.fd = -1;
         }
     }
 
@@ -159,9 +157,8 @@ impl ContextManager {
         let ctx_id = ctx_ref.imp.fd;
 
         CONTEXTS
-            .lock()?
             .get(&ctx_id)
-            .cloned()
+            .map(|entry| entry.value().clone())
             .ok_or_else(|| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))
     }
 }
@@ -215,7 +212,7 @@ impl SharedMemoryManager {
         shm_ref.imp.alloced_size = size;
         shm_ref.imp.flags = SHM_FLAG_BUFFER_ALLOCED;
 
-        SHMS.lock()?.insert(id, buffer);
+        SHMS.insert(id, buffer);
 
         Ok(())
     }
@@ -236,9 +233,7 @@ impl SharedMemoryManager {
             shm_ref.flags = 0;
             shm_ref.buffer = ptr::null_mut();
 
-            if let Ok(mut shms) = SHMS.lock() {
-                shms.remove(&id);
-            }
+            SHMS.remove(&id);
         }
     }
 
@@ -250,7 +245,7 @@ impl SharedMemoryManager {
 
         // SAFETY: `shm` 已验证为非空。
         let id = unsafe { (*shm).imp.id };
-        SHMS.lock().ok().and_then(|shms| shms.get(&id).cloned())
+        SHMS.get(&id).map(|entry| entry.value().clone())
     }
 }
 
@@ -735,7 +730,7 @@ pub extern "C" fn TEEC_InitializeContext(
             Error::new(ErrorKind::Communication)
         })?;
 
-        let id = CONTEXT_ID_COUNTER.lock()?.fetch_add(1, Ordering::SeqCst);
+        let id = CONTEXT_ID_COUNTER.fetch_add(1, Ordering::SeqCst);
 
         ctx_ref.imp.fd = id;
         ctx_ref.imp.reg_mem = true;
