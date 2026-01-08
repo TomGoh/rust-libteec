@@ -1,0 +1,31 @@
+[package]
+name = "rust-libteec"
+version = "0.1.0"
+authors = ["huanfuxi <huanfuxi@kylinos.cn>"]
+edition = "2024"
+
+[lib]
+name = "cc_teec"
+crate-type = ["cdylib", "lib" ]
+
+[dependencies]
+once_cell = "1.18"
+libc = "0.2"
+vsock = "0.5"
+log = "0.4"
+env_logger = "0.11"
+uuid = { version = "1.19", default-features = false }
+num_enum = { version = "0.7.3", default-features = false }
+bytemuck = { version = "1.23", default-features = false, features = [ "derive" ] }
+bincode = { version = "2.0", default-features = false, features = [ "derive", "alloc" ] }
+mbedtls = { git = "https://gitee.com/openkylin/rust-mbedtls.git", branch = "smx-mbedtls-sys-auto_v2.28.12", default-features = false, features = [ "std", "ssl" ] }
+optee-teec-sys = { path = "./optee-teec-sys" }
+
+[features]
+default = [ "debug_level_2" ]
+
+debug_level_0 = []
+debug_level_1 = []
+debug_level_2 = []
+debug_level_3 = []
+debug_level_4 = []
