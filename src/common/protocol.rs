@@ -56,7 +56,7 @@ impl PacketHeader {
     pub const SIZE: usize = size_of::<PacketHeader>();
 
     /// 将协议头序列化为字节切片
-    pub fn to_bytes(&self) -> &[u8] {
+    pub fn as_bytes(&self) -> &[u8] {
         bytemuck::bytes_of(self)
     }
 

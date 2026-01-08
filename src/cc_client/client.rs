@@ -87,10 +87,10 @@ impl CcClient {
             data_size: data.len() as u64,
         };
 
-        debug!("客户端：发送协议头：{:x?}", header.to_bytes());
+        debug!("客户端：发送协议头：{:x?}", header.as_bytes());
 
         // 先发送协议头
-        self.ctx.write_all(header.to_bytes()).map_err(|e| {
+        self.ctx.write_all(header.as_bytes()).map_err(|e| {
             error!("客户端：发送协议头失败：{e}");
             e
         })?;
@@ -257,7 +257,7 @@ mod tests {
             data_size: 1024,
         };
 
-        let bytes = header.to_bytes();
+        let bytes = header.as_bytes();
         assert_eq!(bytes.len(), 16); // u64 + u64 = 16 字节
     }
 

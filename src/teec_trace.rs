@@ -45,6 +45,7 @@ fn get_level_string(level: c_int) -> &'static str {
 ///
 /// # 返回值
 /// - 成功时返回输出的字节数，失败时返回-1
+#[expect(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_dprintf(
     function: *const c_char,
@@ -98,6 +99,7 @@ pub extern "C" fn rust_dprintf(
 /// - buffer: 待dump的内存缓冲区起始地址
 /// - blen: 缓冲区长度
 #[cfg(any(feature = "debug_level_3", feature = "debug_level_4"))]
+#[expect(clippy::not_unsafe_ptr_arg_deref)]
 #[unsafe(no_mangle)]
 pub extern "C" fn dump_buffer(bname: *const c_char, buffer: *const u8, blen: size_t) {
     if bname.is_null() || buffer.is_null() || blen == 0 {

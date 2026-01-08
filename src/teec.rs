@@ -33,8 +33,8 @@ type SharedMemoryMap = DashMap<i32, Vec<u8>>;
 
 static TEEC_MUTEX: Lazy<Mutex<()>> = Lazy::new(|| Mutex::new(()));
 static CONTEXT_ID_COUNTER: Lazy<AtomicI32> = Lazy::new(|| AtomicI32::new(-1));
-static CONTEXTS: Lazy<ContextMap> = Lazy::new(|| DashMap::new());
-static SHMS: Lazy<SharedMemoryMap> = Lazy::new(|| DashMap::new());
+static CONTEXTS: Lazy<ContextMap> = Lazy::new(DashMap::new);
+static SHMS: Lazy<SharedMemoryMap> = Lazy::new(DashMap::new);
 
 // 安全指针操作模块，封装 unsafe 操作并提供错误处理
 mod safe_ptr {
@@ -1043,12 +1043,12 @@ pub extern "C" fn TEEC_RegisterSharedMemory(
 
 #[unsafe(no_mangle)]
 pub extern "C" fn TEEC_RegisterSharedMemoryFileDescriptor(
-    ctx: *mut raw::TEEC_Context,
-    shm: *mut raw::TEEC_SharedMemory,
-    fd: i32,
+    _ctx: *mut raw::TEEC_Context,
+    _shm: *mut raw::TEEC_SharedMemory,
+    _fd: i32,
 ) -> raw::TEEC_Result {
     // TODO: 实现此函数
-    return ErrorKind::NotImplemented.into();
+    ErrorKind::NotImplemented.into()
 }
 
 /// TEEC_AllocateSharedMemory() - 为 TEE 分配共享内存。
