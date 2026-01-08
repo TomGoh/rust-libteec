@@ -47,7 +47,7 @@ struct box_data {
 
 static TEEC_UUID uuid = KYBOX_UUID;
 
-TEEC_Result box_generate_key(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_generate_key(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { };
 
@@ -66,7 +66,7 @@ TEEC_Result box_generate_key(uint32_t cmd_id, struct box_data *data)
     return invoke_tee_command(&uuid, cmd_id, &op);
 }
 
-TEEC_Result box_destroy_key(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_destroy_key(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { };
     TEEC_Result res = TEEC_SUCCESS;
@@ -87,7 +87,7 @@ TEEC_Result box_destroy_key(uint32_t cmd_id, struct box_data *data)
     return res;
 }
 
-TEEC_Result box_key_is_exist(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_key_is_exist(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { };
     TEEC_Result res = TEEC_SUCCESS;
@@ -108,7 +108,7 @@ TEEC_Result box_key_is_exist(uint32_t cmd_id, struct box_data *data)
     return res;
 }
 
-TEEC_Result box_verify_key(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_verify_key(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { };
     TEEC_Result res = TEEC_SUCCESS;
@@ -132,7 +132,7 @@ TEEC_Result box_verify_key(uint32_t cmd_id, struct box_data *data)
     return res;
 }
 
-TEEC_Result box_encrypt(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_encrypt(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { 0 };
     TEEC_Result res = TEEC_SUCCESS;
@@ -162,7 +162,7 @@ TEEC_Result box_encrypt(uint32_t cmd_id, struct box_data *data)
     return res;
 }
 
-TEEC_Result box_decrypt(uint32_t cmd_id, struct box_data *data)
+static TEEC_Result box_decrypt(uint32_t cmd_id, struct box_data *data)
 {
     TEEC_Operation op = { 0 };
     TEEC_Result res = TEEC_SUCCESS;
