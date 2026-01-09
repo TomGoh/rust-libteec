@@ -1,25 +1,42 @@
 # rust-libteec
 
 #### 介绍
-{**以下是 Gitee 平台说明，您可以替换此简介**
-Gitee 是 OSCHINA 推出的基于 Git 的代码托管平台（同时支持 SVN）。专为开发者提供稳定、高效、安全的云端软件开发协作平台
-无论是个人、团队、或是企业，都能够用 Gitee 实现代码托管、项目管理、协作开发。企业项目请看 [https://gitee.com/enterprises](https://gitee.com/enterprises)}
+基于 GlobalPlatform TEE Client API 规范的 TEE (Trusted Execution Environment) 客户端库的 Rust 实现。该库提供与可信执行环境中的可信应用 (TA) 通信的接口。
 
 #### 软件架构
-软件架构说明
-
+项目包含以下组件：
+- **cc_teec**：主要的 Rust 库，提供高层 TEE 客户端 API
+- **optee-teec-sys**：OP-TEE TEE Client API 的底层绑定
+- **examples**：演示与 KYBOX 和 DICE TA 使用的 Rust 示例
+- **c-examples**：C 语言示例代码作为参考
+- **tests**：单元测试和集成测试
 
 #### 安装教程
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. 确保安装了 Rust（推荐版本 1.70 或更高）
+2. 克隆仓库：`git clone https://gitee.com/kylinx/rust-libteec.git`
+3. 构建库：`cargo build --release`
 
 #### 使用说明
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+1. **构建库**：
+   ```bash
+   make build
+   ```
+
+2. **运行示例**：
+   ```bash
+   # 运行 KYBOX TA 示例
+   cargo run --release --example cc-teec
+
+   # 运行 DICE 链示例
+   cargo run --release --example cc-teec -- dice
+   ```
+
+3. **运行测试**：
+   ```bash
+   make test
+   ```
 
 #### 参与贡献
 
