@@ -703,6 +703,50 @@ fn update_operation_from_parameters(
     Ok(())
 }
 
+/// 发送请求到TEE并接收响应（通用函数）
+fn send_request_and_recv_response(
+    ctx: *mut raw::TEEC_Context,
+    packet_type: PacketType,
+    request: &TeeRequest,
+) -> Result<TeeResponse> {
+    let client_arc = ContextManager::get_client(ctx)?;
+    let mut client = client_arc
+        .lock()
+        .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
+
+    let request_data = bincode::encode_to_vec(request, config::standard()).map_err(|e| {
+        error!("序列化请求失败：{e}");
+        Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API)
+    })?;
+
+    client
+        .send_data_with_header(packet_type, &request_data)
+        .map_err(|e| {
+            error!("发送请求失败：{e}");
+            Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS)
+        })?;
+
+    let mut len_buf = [0u8; 4];
+    client.recv_data(&mut len_buf).map_err(|e| {
+        error!("接收响应长度失败：{e}");
+        Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS)
+    })?;
+
+    let response_len = u32::from_ne_bytes(len_buf) as usize;
+    let mut response_data = vec![0u8; response_len];
+    client.recv_data(&mut response_data).map_err(|e| {
+        error!("接收响应数据失败：{e}");
+        Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS)
+    })?;
+
+    bincode::decode_from_slice(&response_data, config::standard())
+        .map(|(response, _)| response)
+        .map_err(|e| {
+            error!("反序列化响应失败：{e}");
+            Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API)
+        })
+}
+
 /// TEEC_InitializeContext() - 初始化一个上下文，保存与指定 TEE 的连接信息。
 ///
 /// @param name    指向以 NULL 结尾的字符串，标识要连接的 TEE。如果 `name` 为
@@ -807,37 +851,8 @@ pub extern "C" fn TEEC_OpenSession(
         // SAFETY: `session_nn` 已验证非空；`as_mut()` 返回针对会话结构的
         // 可变引用，该引用在此作用域中有效。
         let session_ref = unsafe { session_nn.as_mut() };
-        let client_arc = ContextManager::get_client(ctx)?;
-        let mut client = client_arc
-            .lock()
-            .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
 
-        let request_data = bincode::encode_to_vec(&request, config::standard())
-            .map_err(|_| Error::new(ErrorKind::BadFormat))?;
-
-        client
-            .send_data_with_header(PacketType::OpenSession, &request_data)
-            .map_err(|_e| Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS))?;
-
-        let mut response_data = {
-            let data = TeeResponse::OpenSession {
-                session_id: 0,
-                result: raw::TEEC_SUCCESS,
-            };
-            let buf_len = bincode::encode_to_vec(&data, config::standard())
-                .map_err(|_| Error::new(ErrorKind::BadFormat))?
-                .len();
-            vec![0u8; buf_len]
-        };
-
-        client.recv_data(&mut response_data).map_err(|e| {
-            error!("TEEC_OpenSession：接收 response 失败：{e}");
-            Error::new(ErrorKind::Communication)
-        })?;
-
-        let (response, _): (TeeResponse, _) =
-            bincode::decode_from_slice(&response_data, config::standard())
-                .map_err(|_e| Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API))?;
+        let response = send_request_and_recv_response(ctx, PacketType::OpenSession, &request)?;
 
         match response {
             TeeResponse::OpenSession { session_id, result } => {
@@ -871,39 +886,12 @@ pub extern "C" fn TEEC_CloseSession(session: *mut raw::TEEC_Session) {
         let session_id = session_ref.imp.session_id;
         let ctx = session_ref.imp.ctx;
 
-        let _ = safe_ptr::deref_mut(ctx)?;
-
-        let client_arc = ContextManager::get_client(ctx)?;
-        let mut client = client_arc
-            .lock()
-            .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
+        if ctx.is_null() {
+            return Err(Error::new(ErrorKind::BadParameters));
+        }
 
         let request = TeeRequest::CloseSession { session_id };
-        let request_data = bincode::encode_to_vec(&request, config::standard())
-            .map_err(|_| Error::new(ErrorKind::BadFormat))?;
-
-        client
-            .send_data_with_header(PacketType::CloseSession, &request_data)
-            .map_err(|_e| Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS))?;
-
-        let mut response_data = {
-            let data = TeeResponse::CloseSession {
-                result: raw::TEEC_SUCCESS,
-            };
-            let buf_len = bincode::encode_to_vec(&data, config::standard())
-                .map_err(|_| Error::new(ErrorKind::BadFormat))?
-                .len();
-            vec![0u8; buf_len]
-        };
-
-        client.recv_data(&mut response_data).map_err(|e| {
-            error!("TEEC_OpenSession：接收 response 失败：{e}");
-            Error::new(ErrorKind::Communication)
-        })?;
-
-        let (response, _): (TeeResponse, _) =
-            bincode::decode_from_slice(&response_data, config::standard())
-                .map_err(|_e| Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API))?;
+        let response = send_request_and_recv_response(ctx, PacketType::CloseSession, &request)?;
 
         match response {
             TeeResponse::CloseSession { result } => {
@@ -947,7 +935,9 @@ pub extern "C" fn TEEC_InvokeCommand(
         let session_id = session_ref.imp.session_id;
         let ctx = session_ref.imp.ctx;
 
-        let _ = safe_ptr::deref_mut(ctx)?;
+        if ctx.is_null() {
+            return Err(Error::new(ErrorKind::BadParameters));
+        }
 
         let params = if operation.is_null() {
             Parameters::default()
@@ -965,39 +955,13 @@ pub extern "C" fn TEEC_InvokeCommand(
             build_parameters_from_operation(operation)?
         };
 
-        let client_arc = ContextManager::get_client(ctx)?;
-        let mut client = client_arc
-            .lock()
-            .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
-
         let request = TeeRequest::InvokeCommand {
             session_id,
             cmd_id,
             params,
         };
-        let request_data = bincode::encode_to_vec(&request, config::standard())
-            .map_err(|_| Error::new(ErrorKind::BadFormat))?;
 
-        client
-            .send_data_with_header(PacketType::InvokeCommand, &request_data)
-            .map_err(|_e| Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS))?;
-
-        let mut len_buf = [0u8; 4];
-        client
-            .recv_data(&mut len_buf)
-            .map_err(|_e| Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS))?;
-
-        let response_len = u32::from_ne_bytes(len_buf) as usize;
-        let mut response_data = vec![0u8; response_len];
-
-        client.recv_data(&mut response_data).map_err(|e| {
-            error!("TEEC_InvokeCommand：接收 response 失败：{e}");
-            Error::new(ErrorKind::Communication)
-        })?;
-
-        let (response, _): (TeeResponse, _) =
-            bincode::decode_from_slice(&response_data, config::standard())
-                .map_err(|_e| Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API))?;
+        let response = send_request_and_recv_response(ctx, PacketType::InvokeCommand, &request)?;
 
         match response {
             TeeResponse::InvokeCommand { params, result } => {
@@ -1110,39 +1074,13 @@ pub extern "C" fn TEEC_RequestCancellation(operation: *mut raw::TEEC_Operation) 
         let session_id = session_ref.imp.session_id;
         let ctx = session_ref.imp.ctx;
 
-        let _ = safe_ptr::deref_mut(ctx)?;
-
-        let client_arc = ContextManager::get_client(ctx)?;
-        let mut client = client_arc
-            .lock()
-            .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
+        if ctx.is_null() {
+            return Ok(());
+        }
 
         let request = TeeRequest::RequestCancellation { session_id };
-        let request_data = bincode::encode_to_vec(&request, config::standard())
-            .map_err(|_| Error::new(ErrorKind::BadFormat))?;
-
-        client
-            .send_data_with_header(PacketType::RequestCancellation, &request_data)
-            .map_err(|_e| Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS))?;
-
-        let mut response_data = {
-            let data = TeeResponse::RequestCancellation {
-                result: raw::TEEC_SUCCESS,
-            };
-            let buf_len = bincode::encode_to_vec(&data, config::standard())
-                .map_err(|_| Error::new(ErrorKind::BadFormat))?
-                .len();
-            vec![0u8; buf_len]
-        };
-
-        client.recv_data(&mut response_data).map_err(|e| {
-            error!("TEEC_RequestCancellation：接收 response 失败：{e}");
-            Error::new(ErrorKind::Communication)
-        })?;
-
-        let (response, _): (TeeResponse, _) =
-            bincode::decode_from_slice(&response_data, config::standard())
-                .map_err(|_e| Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API))?;
+        let response =
+            send_request_and_recv_response(ctx, PacketType::RequestCancellation, &request)?;
 
         match response {
             TeeResponse::RequestCancellation { result: _ } => {
