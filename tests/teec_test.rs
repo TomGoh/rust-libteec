@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 
 #[cfg(test)]
-mod tests {
+mod teec_tests {
     use cc_teec::{
         TEEC_AllocateSharedMemory, TEEC_CloseSession, TEEC_FinalizeContext, TEEC_InitializeContext,
         TEEC_InvokeCommand, TEEC_OpenSession, TEEC_RegisterSharedMemory, TEEC_ReleaseSharedMemory,

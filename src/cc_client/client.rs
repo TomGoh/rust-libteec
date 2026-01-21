@@ -166,7 +166,7 @@ pub extern "C" fn cc_check_enable() -> i32 {
 }
 
 #[cfg(test)]
-mod tests {
+mod cc_client_tests {
     use super::*;
     use crate::common::protocol::{CHUNK_SIZE, PacketType};
     use std::io::{Error, ErrorKind};

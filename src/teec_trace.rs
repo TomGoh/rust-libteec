@@ -159,7 +159,7 @@ pub extern "C" fn dump_buffer(bname: *const c_char, buffer: *const u8, blen: siz
 pub extern "C" fn dump_buffer(bname: *const c_char, buffer: *const u8, blen: size_t) {}
 
 #[cfg(test)]
-mod tests {
+mod teec_trace_tests {
     use super::*;
     use std::ffi::CString;
 

@@ -1096,7 +1096,7 @@ pub extern "C" fn TEEC_RequestCancellation(operation: *mut raw::TEEC_Operation) 
     }
 }
 
-mod tests {
+mod teec_priv_tests {
     #[allow(unused_imports)]
     use super::*;
 
