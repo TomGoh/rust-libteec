@@ -157,11 +157,13 @@ pub fn TEEC_PARAM_TYPE_GET(p: u32, i: usize) -> u32 {
 pub type TEEC_Result = u32;
 
 /// struct TEEC_Context - 表示客户端应用与 TEE 之间的连接。
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_Context {
     pub imp: TEEC_Context__Imp,
 }
 
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_Context__Imp {
     pub fd: c_int,
@@ -171,6 +173,7 @@ pub struct TEEC_Context__Imp {
 
 /// 该类型表示按照 RFC4122 定义的全局唯一资源标识符（UUID）。
 /// 这些 UUID 用于标识受信任应用（Trusted Applications，TA）。
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_UUID {
     pub timeLow: u32,
@@ -188,6 +191,7 @@ pub struct TEEC_UUID {
 ///
 /// 共享内存块是在客户端应用程序地址空间中分配的一段内存，
 /// 可用于在该客户端应用与受信任应用之间传输数据。使用者负责填充 `buffer` 指针。
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_SharedMemory {
     pub buffer: *mut c_void,
@@ -196,6 +200,7 @@ pub struct TEEC_SharedMemory {
     pub imp: TEEC_SharedMemory__Imp,
 }
 
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_SharedMemory__Imp {
     pub id: c_int,
@@ -212,7 +217,7 @@ pub struct TEEC_SharedMemory__Imp {
 /// @param size    缓冲区的字节大小。
 ///
 /// 该结构表示在操作期间临时注册的内存缓冲区。
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 #[repr(C)]
 pub struct TEEC_TempMemoryReference {
     pub buffer: *mut c_void,
@@ -228,7 +233,7 @@ pub struct TEEC_TempMemoryReference {
 /// @param size    引用区域的字节大小。
 ///
 /// @param offset  从内存块起始处到被引用区域的字节偏移量。
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 #[repr(C)]
 pub struct TEEC_RegisteredMemoryReference {
     pub parent: *mut TEEC_SharedMemory,
@@ -243,7 +248,7 @@ pub struct TEEC_RegisteredMemoryReference {
 ///
 /// @param a  第一个整数字段。
 /// @param b  第二个整数字段。
-#[derive(Copy, Clone)]
+#[derive(Copy, Clone, Debug)]
 #[repr(C)]
 pub struct TEEC_Value {
     pub a: u32,
@@ -256,8 +261,8 @@ pub struct TEEC_Value {
 /// @param tmpref  临时内存引用，仅在操作期间有效。
 /// @param memref  整个内存或其部分区域的引用。
 /// @param value   小型原始数据容器。
-#[repr(C)]
 #[derive(Copy, Clone)]
+#[repr(C)]
 pub union TEEC_Parameter {
     pub tmpref: TEEC_TempMemoryReference,
     pub memref: TEEC_RegisteredMemoryReference,
@@ -265,11 +270,13 @@ pub union TEEC_Parameter {
 }
 
 /// struct TEEC_Session - 表示客户端应用与受信任应用之间的会话连接。
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_Session {
     pub imp: TEEC_Session__Imp,
 }
 
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_Session__Imp {
     pub ctx: *mut TEEC_Context,
@@ -293,6 +300,7 @@ pub struct TEEC_Operation {
     pub imp: TEEC_Operation__Imp,
 }
 
+#[derive(Debug)]
 #[repr(C)]
 pub struct TEEC_Operation__Imp {
     pub session: *mut TEEC_Session,
