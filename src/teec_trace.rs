@@ -34,7 +34,7 @@ fn get_level_string(level: c_int) -> &'static str {
 // 在函数最后调用 log_to_file 函数将信息写入日志中
 
 /// 格式化输出日志信息到标准输出，格式为:
-/// 级别 [线程ID] 前缀:函数名:行号: 消息
+/// 级别 \[线程ID\] 前缀:函数名:行号: 消息
 ///
 /// # 参数
 /// - function: 函数名（可为null）
