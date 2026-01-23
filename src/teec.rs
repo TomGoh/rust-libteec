@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2025-2026 KylinSoft Co., Ltd. <https://www.kylinos.cn/>
+// See LICENSES for license details.
+
 //! TEE 客户端库实现，基于 GlobalPlatform TEE Client API 规范
 //! 提供与可信执行环境(TEE)通信的接口
 

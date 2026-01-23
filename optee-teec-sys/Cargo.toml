@@ -3,3 +3,4 @@ name = "optee-teec-sys"
 version = "0.1.0"
 authors = ["huanfuxi <huanfuxi@kylinos.cn>"]
 edition = "2024"
+license = "Apache-2.0"

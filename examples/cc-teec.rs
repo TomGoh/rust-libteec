@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2025-2026 KylinSoft Co., Ltd. <https://www.kylinos.cn/>
+// See LICENSES for license details.
+
 //! 机密通信 TEE 客户端库示例代码
 //!
 //! 展示如何使用 KYBOX TA 和 DICE TA 进行安全密钥管理和加密操作

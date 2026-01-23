@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2025-2026 KylinSoft Co., Ltd. <https://www.kylinos.cn/>
+// See LICENSES for license details.
+
 //! 此模块定义了 GlobalPlatform TEE 客户端 API 规范的常量、类型和结构体。
 
 use std::os::raw::{c_int, c_void};
