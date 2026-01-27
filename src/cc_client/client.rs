@@ -21,7 +21,7 @@ use mbedtls::{
         config::{Endpoint, Preset, Transport},
     },
 };
-use vsock::{VsockAddr, VsockStream};
+use virga::client::{ClientConfig, VirgeClient};
 
 use crate::common::{
     protocol::{CHUNK_SIZE, PacketHeader, PacketType},
@@ -30,7 +30,7 @@ use crate::common::{
 };
 
 pub struct CcClient {
-    pub ctx: Context<VsockStream>,
+    pub ctx: Context<VirgeClient>,
 }
 
 unsafe impl Send for CcClient {}
@@ -62,15 +62,16 @@ impl CcClient {
         config.set_read_timeout(5000); // 5 秒读取超时
 
         let mut ctx = Context::new(Arc::new(config));
+        let vconfig = ClientConfig::new(VSOCK_SERVER_CID, VSOCK_PORT, CHUNK_SIZE as u32, true);
+        let mut client = VirgeClient::new(vconfig);
 
-        let conn =
-            VsockStream::connect(&VsockAddr::new(VSOCK_SERVER_CID, VSOCK_PORT)).map_err(|e| {
-                error!("vsock连接失败：{e}");
-                mbedtls::Error::LowLevel(codes::NetConnectFailed)
-            })?;
+        client.connect().map_err(|e| {
+            error!("VirgeClient 连接失败：{e}");
+            mbedtls::Error::LowLevel(codes::NetConnectFailed)
+        })?;
 
         // 进行握手
-        ctx.establish(conn, None).map_err(|e| {
+        ctx.establish(client, None).map_err(|e| {
             error!("与服务端握手失败：{e}");
             e
         })?;
