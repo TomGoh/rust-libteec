@@ -66,7 +66,7 @@ impl CcClient {
         config.set_read_timeout(5000); // 5 秒读取超时
 
         let mut ctx = Context::new(Arc::new(config));
-        let vconfig = ClientConfig::new(VSOCK_SERVER_CID, VSOCK_PORT, CHUNK_SIZE as u32, true);
+        let vconfig = ClientConfig::new(VSOCK_SERVER_CID, VSOCK_PORT, CHUNK_SIZE as u32, false);
         let mut client = VirgeClient::new(vconfig);
 
         client.connect().map_err(|e| {
