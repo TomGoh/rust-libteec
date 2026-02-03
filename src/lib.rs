@@ -18,4 +18,4 @@ pub use self::{
     teec_trace::*,
 };
 
-pub use optee_teec_sys as raw;
+pub use teec_api_types as raw;

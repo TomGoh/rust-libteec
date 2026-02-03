@@ -4,6 +4,8 @@
 
 //! 此模块定义了 GlobalPlatform TEE 客户端 API 规范的常量、类型和结构体。
 
+#![allow(non_camel_case_types, non_snake_case)]
+
 use std::os::raw::{c_int, c_void};
 
 /// 定义在打开会话或调用命令的操作负载中可用的内存引用数量。
