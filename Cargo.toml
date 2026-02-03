@@ -20,7 +20,7 @@ num_enum = { version = "0.7.3", default-features = false }
 bytemuck = { version = "1.23", default-features = false, features = [ "derive" ] }
 bincode = { version = "2.0", default-features = false, features = [ "derive", "alloc" ] }
 virga = { git = "https://github.com/kylin-x-kernel/virga", features = ["use-xtransport"] }
-mbedtls = { git = "https://gitee.com/openkylin/rust-mbedtls.git", branch = "smx-mbedtls-sys-auto_v2.28.12", default-features = false, features = [ "std", "ssl" ] }
+mbedtls-smx = { version = "0.13.4", default-features = false, features = [ "std", "ssl" ] }
 teec-api-types = { path = "./teec-api-types" }
 
 [features]
