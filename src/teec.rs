@@ -20,10 +20,10 @@ use std::{
     },
 };
 
-use bincode::config;
 use dashmap::DashMap;
 use log::{debug, error};
 use once_cell::sync::Lazy;
+use postcard::{take_from_bytes, to_allocvec};
 use uuid::Uuid;
 
 use crate::cc_client::client::*;
@@ -682,7 +682,7 @@ fn update_operation_from_parameters(
                 // NONE 及纯输入参数无需更新
             }
             raw::TEEC_VALUE_OUTPUT | raw::TEEC_VALUE_INOUT => {
-                let value = param.param.value;
+                let value = &param.param.value;
                 op_params.set_value(idx, value.a, value.b)?;
             }
             raw::TEEC_MEMREF_TEMP_OUTPUT | raw::TEEC_MEMREF_TEMP_INOUT => {
@@ -718,7 +718,7 @@ fn send_request_and_recv_response(
         .lock()
         .map_err(|_| Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API))?;
 
-    let request_data = bincode::encode_to_vec(request, config::standard()).map_err(|e| {
+    let request_data = to_allocvec(request).map_err(|e| {
         error!("序列化请求失败：{e}");
         Error::new(ErrorKind::BadFormat).with_origin(ErrorOrigin::API)
     })?;
@@ -743,7 +743,7 @@ fn send_request_and_recv_response(
         Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS)
     })?;
 
-    bincode::decode_from_slice(&response_data, config::standard())
+    take_from_bytes::<TeeResponse>(&response_data)
         .map(|(response, _)| response)
         .map_err(|e| {
             error!("反序列化响应失败：{e}");

@@ -113,7 +113,6 @@ impl CcClient {
     fn write_chunks(&mut self, data: &[u8]) -> Result<()> {
         let total = data.len();
         let chunk_size = CHUNK_SIZE as usize;
-
         // 接收服务端发送的保活包
         let mut tmp = [0u8; 4];
 

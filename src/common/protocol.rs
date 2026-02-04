@@ -4,8 +4,8 @@
 
 #![allow(dead_code)]
 
-use bincode::{Decode, Encode};
 use bytemuck::{Pod, Zeroable};
+use serde::{Deserialize, Serialize};
 
 pub const CHUNK_SIZE: u64 = 512; // 512B 分块
 
@@ -70,7 +70,7 @@ impl PacketHeader {
     }
 }
 
-#[derive(Encode, Decode)]
+#[derive(Serialize, Deserialize)]
 pub enum TeeRequest {
     OpenSession {
         uuid: String,
@@ -90,7 +90,7 @@ pub enum TeeRequest {
     },
 }
 
-#[derive(Encode, Decode)]
+#[derive(Serialize, Deserialize)]
 pub enum TeeResponse {
     OpenSession { session_id: u32, result: u32 },
     CloseSession { result: u32 },
@@ -98,28 +98,28 @@ pub enum TeeResponse {
     RequestCancellation { result: u32 },
 }
 
-#[derive(Encode, Decode, Default)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct Parameters(pub Parameter, pub Parameter, pub Parameter, pub Parameter);
 
-#[derive(Encode, Decode, Default)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct Parameter {
     pub param: TeeParam,
     pub param_type: ParamType,
 }
 
-#[derive(Encode, Decode, Default)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct TeeParam {
     pub data: Vec<u8>,
     pub value: Value,
 }
 
-#[derive(Encode, Decode, Clone, Copy, Default)]
+#[derive(Serialize, Deserialize, Default)]
 pub struct Value {
     pub a: u32,
     pub b: u32,
 }
 
-#[derive(Encode, Decode, Default, Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Serialize, Deserialize, Default, Debug, PartialEq, Eq, Clone, Copy)]
 pub enum ParamType {
     #[default]
     None = 0,
