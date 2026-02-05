@@ -18,6 +18,7 @@ else
 endif
 
 export RUST_TARGET_BUILD_DIR := $(RUST_TARGET_DIR)/$(BUILD_TYPE)
+export LD_LIBRARY_PATH=$(RUST_TARGET_BUILD_DIR):$$LD_LIBRARY_PATH
 
 CARGO_BUILD_FLAGS := $(CARGO_FLAGS)
 CARGO_TEST_FLAGS := $(CARGO_FLAGS)
@@ -49,6 +50,10 @@ test:
 	@echo "Running Rust tests..."
 	$(CARGO) test $(CARGO_TEST_FLAGS)
 	@echo "Rust tests completed"
+
+.PHONY: test-c-examples
+test-c-examples: build-c-examples
+	$(C_EXAMPLES_DIR)/box_test
 
 .PHONY: doc
 doc:
