@@ -1031,7 +1031,7 @@ pub extern "C" fn TEEC_RegisterSharedMemoryFileDescriptor(
 pub extern "C" fn TEEC_AllocateSharedMemory(
     ctx: *mut raw::TEEC_Context,
     shm: *mut raw::TEEC_SharedMemory,
-) -> u32 {
+) -> raw::TEEC_Result {
     debug!("TEEC_AllocateSharedMemory");
 
     match SharedMemoryManager::allocate(ctx, shm, false) {
