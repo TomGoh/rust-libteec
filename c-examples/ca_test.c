@@ -64,7 +64,7 @@ static bool is_buffer_range_constant(const uint8_t *buffer, size_t start, size_t
         }
         return true;
     }
-    
+
     memset(temp, value, length);
     bool result = (memcmp(buffer + start, temp, length) == 0);
     free(temp);

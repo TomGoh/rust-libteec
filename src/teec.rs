@@ -27,7 +27,9 @@ use postcard::{take_from_bytes, to_allocvec};
 use uuid::Uuid;
 
 use crate::cc_client::client::*;
-use crate::common::protocol::{PacketType, ParamType, Parameters, TeeRequest, TeeResponse};
+use crate::common::protocol::{
+    PacketType, TEE_ParamType, TEE_Parameters, TEE_Request, TEE_Response,
+};
 use crate::{Error, ErrorKind, ErrorOrigin, Result, raw};
 
 const SHM_FLAG_BUFFER_ALLOCED: u32 = 1 << 0;
@@ -556,10 +558,10 @@ fn handle_error<T>(result: Result<T>, ret_origin: *mut u32) -> u32 {
 }
 
 /// 从 TEEC_Operation 构建协议参数
-fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Result<Parameters> {
+fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Result<TEE_Parameters> {
     let op_params = OperationParams::new(operation)?;
     let param_types = op_params.param_types()?;
-    let mut params = Parameters::default();
+    let mut params = TEE_Parameters::default();
 
     let param_tuples = [
         (&mut params.0, 0),
@@ -573,10 +575,10 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
 
         match param_type {
             raw::TEEC_NONE => {
-                param.param_type = ParamType::None;
+                param.param_type = TEE_ParamType::None;
             }
             raw::TEEC_VALUE_INPUT => {
-                param.param_type = ParamType::ValueInput;
+                param.param_type = TEE_ParamType::ValueInput;
                 if let Ok((a, b)) = op_params.get_value(idx) {
                     param.param.value.a = a;
                     param.param.value.b = b;
@@ -584,27 +586,27 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
             }
             raw::TEEC_VALUE_OUTPUT => {
                 // 输出参数只需设置类型，数据从 TEE 返回后填充
-                param.param_type = ParamType::ValueOutput;
+                param.param_type = TEE_ParamType::ValueOutput;
             }
             raw::TEEC_VALUE_INOUT => {
-                param.param_type = ParamType::ValueInout;
+                param.param_type = TEE_ParamType::ValueInout;
                 if let Ok((a, b)) = op_params.get_value(idx) {
                     param.param.value.a = a;
                     param.param.value.b = b;
                 }
             }
             raw::TEEC_MEMREF_TEMP_INPUT => {
-                param.param_type = ParamType::MemrefInput;
+                param.param_type = TEE_ParamType::MemrefInput;
                 if let Ok(data) = op_params.get_tmpref_data(idx) {
                     param.param.data = data;
                 }
             }
             raw::TEEC_MEMREF_TEMP_OUTPUT => {
                 // 输出参数只需设置类型，数据从 TEE 返回后填充
-                param.param_type = ParamType::MemrefOutput;
+                param.param_type = TEE_ParamType::MemrefOutput;
             }
             raw::TEEC_MEMREF_TEMP_INOUT => {
-                param.param_type = ParamType::MemrefInout;
+                param.param_type = TEE_ParamType::MemrefInout;
                 if let Ok(data) = op_params.get_tmpref_data(idx) {
                     param.param.data = data;
                 }
@@ -615,11 +617,11 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
                 let flags = op_params.get_memref_parent_flags(idx)? & INOUT;
 
                 if flags == INOUT {
-                    param.param_type = ParamType::MemrefInout;
+                    param.param_type = TEE_ParamType::MemrefInout;
                 } else if flags & raw::TEEC_MEM_INPUT != 0 {
-                    param.param_type = ParamType::MemrefInput;
+                    param.param_type = TEE_ParamType::MemrefInput;
                 } else if flags & raw::TEEC_MEM_OUTPUT != 0 {
-                    param.param_type = ParamType::MemrefOutput;
+                    param.param_type = TEE_ParamType::MemrefOutput;
                 } else {
                     return Err(Error::new(ErrorKind::BadParameters));
                 }
@@ -631,7 +633,7 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
                 }
             }
             raw::TEEC_MEMREF_PARTIAL_INPUT => {
-                param.param_type = ParamType::MemrefInput;
+                param.param_type = TEE_ParamType::MemrefInput;
                 let req_flags = raw::TEEC_MEM_INPUT;
                 if let Ok(data) = op_params.get_memref_data_partial(idx, req_flags) {
                     param.param.data = data;
@@ -639,10 +641,10 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
             }
             raw::TEEC_MEMREF_PARTIAL_OUTPUT => {
                 // 输出参数只需设置类型，数据从 TEE 返回后填充
-                param.param_type = ParamType::MemrefOutput;
+                param.param_type = TEE_ParamType::MemrefOutput;
             }
             raw::TEEC_MEMREF_PARTIAL_INOUT => {
-                param.param_type = ParamType::MemrefInout;
+                param.param_type = TEE_ParamType::MemrefInout;
                 let req_flags = raw::TEEC_MEM_INPUT | raw::TEEC_MEM_OUTPUT;
                 if let Ok(data) = op_params.get_memref_data_partial(idx, req_flags) {
                     param.param.data = data;
@@ -661,7 +663,7 @@ fn build_parameters_from_operation(operation: *mut raw::TEEC_Operation) -> Resul
 /// 将协议参数更新回 TEEC_Operation 结构
 fn update_operation_from_parameters(
     operation: *mut raw::TEEC_Operation,
-    params: Parameters,
+    params: TEE_Parameters,
 ) -> Result<()> {
     let op_params = OperationParams::new(operation)?;
     let param_types = op_params.param_types()?;
@@ -711,8 +713,8 @@ fn update_operation_from_parameters(
 fn send_request_and_recv_response(
     ctx: *mut raw::TEEC_Context,
     packet_type: PacketType,
-    request: &TeeRequest,
-) -> Result<TeeResponse> {
+    request: &TEE_Request,
+) -> Result<TEE_Response> {
     let client_arc = ContextManager::get_client(ctx)?;
     let mut client = client_arc
         .lock()
@@ -743,7 +745,7 @@ fn send_request_and_recv_response(
         Error::new(ErrorKind::Communication).with_origin(ErrorOrigin::COMMS)
     })?;
 
-    take_from_bytes::<TeeResponse>(&response_data)
+    take_from_bytes::<TEE_Response>(&response_data)
         .map(|(response, _)| response)
         .map_err(|e| {
             error!("反序列化响应失败：{e}");
@@ -840,12 +842,12 @@ pub extern "C" fn TEEC_OpenSession(
 
         let uuid_str = uuid_to_string(uuid)?;
         let params = if operation.is_null() {
-            Parameters::default()
+            TEE_Parameters::default()
         } else {
             build_parameters_from_operation(operation)?
         };
 
-        let request = TeeRequest::OpenSession {
+        let request = TEE_Request::OpenSession {
             uuid: uuid_str,
             connection_method,
             params,
@@ -859,7 +861,7 @@ pub extern "C" fn TEEC_OpenSession(
         let response = send_request_and_recv_response(ctx, PacketType::OpenSession, &request)?;
 
         match response {
-            TeeResponse::OpenSession { session_id, result } => {
+            TEE_Response::OpenSession { session_id, result } => {
                 debug!("TEEC_OpenSession: 接收 session_id 和结果: {session_id}, {result}");
 
                 session_ref.imp.ctx = ctx;
@@ -894,11 +896,11 @@ pub extern "C" fn TEEC_CloseSession(session: *mut raw::TEEC_Session) {
             return Err(Error::new(ErrorKind::BadParameters));
         }
 
-        let request = TeeRequest::CloseSession { session_id };
+        let request = TEE_Request::CloseSession { session_id };
         let response = send_request_and_recv_response(ctx, PacketType::CloseSession, &request)?;
 
         match response {
-            TeeResponse::CloseSession { result } => {
+            TEE_Response::CloseSession { result } => {
                 debug!("TEEC_CloseSession: 接收结果: {result}");
                 session_ref.imp.ctx = ptr::null_mut();
                 session_ref.imp.session_id = 0;
@@ -944,7 +946,7 @@ pub extern "C" fn TEEC_InvokeCommand(
         }
 
         let params = if operation.is_null() {
-            Parameters::default()
+            TEE_Parameters::default()
         } else {
             let mut operation_nn = safe_ptr::deref_mut(operation)?;
             // SAFETY: `operation_nn` 已验证非空，且 `deref_mut` 提供独占访问；
@@ -959,7 +961,7 @@ pub extern "C" fn TEEC_InvokeCommand(
             build_parameters_from_operation(operation)?
         };
 
-        let request = TeeRequest::InvokeCommand {
+        let request = TEE_Request::InvokeCommand {
             session_id,
             cmd_id,
             params,
@@ -968,7 +970,7 @@ pub extern "C" fn TEEC_InvokeCommand(
         let response = send_request_and_recv_response(ctx, PacketType::InvokeCommand, &request)?;
 
         match response {
-            TeeResponse::InvokeCommand { params, result } => {
+            TEE_Response::InvokeCommand { params, result } => {
                 if result != raw::TEEC_SUCCESS {
                     return Err(Error::new(ErrorKind::from(result)).with_origin(ErrorOrigin::API));
                 }
@@ -1082,12 +1084,12 @@ pub extern "C" fn TEEC_RequestCancellation(operation: *mut raw::TEEC_Operation) 
             return Ok(());
         }
 
-        let request = TeeRequest::RequestCancellation { session_id };
+        let request = TEE_Request::RequestCancellation { session_id };
         let response =
             send_request_and_recv_response(ctx, PacketType::RequestCancellation, &request)?;
 
         match response {
-            TeeResponse::RequestCancellation { result: _ } => {
+            TEE_Response::RequestCancellation { result: _ } => {
                 debug!("TEEC_RequestCancellation: 接收结果");
                 Ok(())
             }
@@ -1383,7 +1385,7 @@ mod teec_priv_tests {
     fn test_build_and_update_operation_parameters() {
         // 测试操作参数的构建和更新功能
         // 验证从原始操作结构到协议参数的转换
-        use crate::common::protocol::ParamType;
+        use crate::common::protocol::TEE_ParamType;
 
         // 创建包含各种参数类型的操作结构
         let mut ctx = raw::TEEC_Context {
@@ -1473,7 +1475,7 @@ mod teec_priv_tests {
         // 验证构建的参数
         assert_eq!(
             params.0.param_type,
-            ParamType::ValueInput,
+            TEE_ParamType::ValueInput,
             "参数0应该是值输入类型"
         );
         assert_eq!(params.0.param.value.a, 0x1234, "值参数a应该正确");
@@ -1481,7 +1483,7 @@ mod teec_priv_tests {
 
         assert_eq!(
             params.1.param_type,
-            ParamType::MemrefInput,
+            TEE_ParamType::MemrefInput,
             "参数1应该是临时内存输入类型"
         );
         assert_eq!(
@@ -1492,7 +1494,7 @@ mod teec_priv_tests {
 
         assert_eq!(
             params.2.param_type,
-            ParamType::MemrefInput,
+            TEE_ParamType::MemrefInput,
             "参数2应该是内存引用输入类型"
         );
         assert_eq!(
@@ -1503,7 +1505,7 @@ mod teec_priv_tests {
 
         assert_eq!(
             params.3.param_type,
-            ParamType::None,
+            TEE_ParamType::None,
             "参数3应该是无参数类型"
         );
 

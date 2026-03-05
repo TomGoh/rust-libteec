@@ -1,3 +1,31 @@
+/*
+ * Copyright (c) 2014, STMicroelectronics International N.V.
+ * All rights reserved.
+ * Copyright (c) 2015, Linaro Limited
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice,
+ * this list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ * this list of conditions and the following disclaimer in the documentation
+ * and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ * ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+ * LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+ * CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+ * SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+ * INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+ * CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ */
 #ifndef TEE_CLIENT_API_H
 #define TEE_CLIENT_API_H
 
@@ -11,51 +39,72 @@ extern "C" {
 #include <limits.h>
 
 /*
- * 定义在打开会话或调用命令的操作负载中可用的内存引用数量。
+ * Defines the number of available memory references in an open session or
+ * invoke command operation payload.
  */
 #define TEEC_CONFIG_PAYLOAD_REF_COUNT 4
 
 /**
- * 定义单个共享内存块（包括 API 分配和 API 注册内存）的最大字节大小。
- * 这里没有一个通用的合理值（限制取决于具体配置），因此在本实现中
- * 不会强制任何限制。
+ * Defines the maximum size of a single shared memory block, in bytes, of both
+ * API allocated and API registered memory. There is no good value to put here
+ * (limits depend on specific config used), so this define does not provide any
+ * restriction in this implementation.
  */
 #define TEEC_CONFIG_SHAREDMEM_MAX_SIZE ULONG_MAX
 
 /**
- * 标志常量，指示编码在操作负载（TEEC_Operation）中的参数类型，类型为 * uint32_t。
+ * Flag constants indicating the type of parameters encoded inside the
+ * operation payload (TEEC_Operation), Type is uint32_t.
  *
- * TEEC_NONE                   未使用该参数。
+ * TEEC_NONE                   The Parameter is not used
  *
- * TEEC_VALUE_INPUT            参数为 TEEC_Value，作为输入传递。
+ * TEEC_VALUE_INPUT            The Parameter is a TEEC_Value tagged as input.
  *
- * TEEC_VALUE_OUTPUT           参数为 TEEC_Value，作为输出传递。
+ * TEEC_VALUE_OUTPUT           The Parameter is a TEEC_Value tagged as output.
  *
- * TEEC_VALUE_INOUT            参数为 TEEC_Value，既作为输入又作为输出，
- *                             同时具备 TEEC_VALUE_INPUT 和 TEEC_VALUE_OUTPUT 的语义。
+ * TEEC_VALUE_INOUT            The Parameter is a TEEC_Value tagged as both as
+ *                             input and output, i.e., for which both the
+ *                             behaviors of TEEC_VALUE_INPUT and
+ *                             TEEC_VALUE_OUTPUT apply.
  *
- * TEEC_MEMREF_TEMP_INPUT      参数为 TEEC_TempMemoryReference，描述一段在
- *                             操作期间需要临时注册的内存区域，且为输入。
+ * TEEC_MEMREF_TEMP_INPUT      The Parameter is a TEEC_TempMemoryReference
+ *                             describing a region of memory which needs to be
+ *                             temporarily registered for the duration of the
+ *                             Operation and is tagged as input.
  *
- * TEEC_MEMREF_TEMP_OUTPUT     与 TEEC_MEMREF_TEMP_INPUT 类似，但内存引用为
- *                             输出。实现可以在某些用例中更新 size 字段以
- *                             反映所需的输出大小。
+ * TEEC_MEMREF_TEMP_OUTPUT     Same as TEEC_MEMREF_TEMP_INPUT, but the Memory
+ *                             Reference is tagged as output. The
+ *                             Implementation may update the size field to
+ *                             reflect the required output size in some use
+ *                             cases.
  *
- * TEEC_MEMREF_TEMP_INOUT      临时内存引用，同时作为输入和输出。
+ * TEEC_MEMREF_TEMP_INOUT      A Temporary Memory Reference tagged as both
+ *                             input and output, i.e., for which both the
+ *                             behaviors of TEEC_MEMREF_TEMP_INPUT and
+ *                             TEEC_MEMREF_TEMP_OUTPUT apply.
  *
- * TEEC_MEMREF_WHOLE           参数为已注册的内存引用，指向其父内存块的
- *                             整个区域。该参数结构为 TEEC_RegisteredMemoryReference，
- *                             实现必须只读取 parent 字段，并且在操作完成后
- *                             可选择更新 size 字段。
+ * TEEC_MEMREF_WHOLE           The Parameter is a Registered Memory Reference
+ *                             that refers to the entirety of its parent Shared
+ *                             Memory block. The parameter structure is a
+ *                             TEEC_RegisteredMemoryReference. In this
+ *                             structure, the Implementation MUST read only the
+ *                             parent field and MAY update the size field when
+ *                             the operation completes.
  *
- * TEEC_MEMREF_PARTIAL_INPUT   已注册内存引用，指向父内存块的部分区域，
- *                             且为输入。
+ * TEEC_MEMREF_PARTIAL_INPUT   A Registered Memory Reference structure that
+ *                             refers to a partial region of its parent Shared
+ *                             Memory block and is tagged as input.
  *
- * TEEC_MEMREF_PARTIAL_OUTPUT  已注册内存引用，指向父内存块的部分区域，
- *                             且为输出。
+ * TEEC_MEMREF_PARTIAL_OUTPUT  Registered Memory Reference structure that
+ *                             refers to a partial region of its parent Shared
+ *                             Memory block and is tagged as output.
  *
- * TEEC_MEMREF_PARTIAL_INOUT   已注册内存引用，指向父内存块的部分区域，
- *                             同时作为输入和输出。
+ * TEEC_MEMREF_PARTIAL_INOUT   The Registered Memory Reference structure that
+ *                             refers to a partial region of its parent Shared
+ *                             Memory block and is tagged as both input and
+ *                             output, i.e., for which both the behaviors of
+ *                             TEEC_MEMREF_PARTIAL_INPUT and
+ *                             TEEC_MEMREF_PARTIAL_OUTPUT apply.
  */
 #define TEEC_NONE                   0x00000000
 #define TEEC_VALUE_INPUT            0x00000001
@@ -70,46 +119,66 @@ extern "C" {
 #define TEEC_MEMREF_PARTIAL_INOUT   0x0000000F
 
 /**
- * 标志常量，表示 TEEC_Parameter 中内存的数据传输方向。
- * TEEC_MEM_INPUT 表示数据从客户端应用传向 TEE；
- * TEEC_MEM_OUTPUT 表示数据从 TEE 传回客户端应用。类型为 uint32_t。
+ * Flag constants indicating the data transfer direction of memory in
+ * TEEC_Parameter. TEEC_MEM_INPUT signifies data transfer direction from the
+ * client application to the TEE. TEEC_MEM_OUTPUT signifies data transfer
+ * direction from the TEE to the client application. Type is uint32_t.
  *
- * TEEC_MEM_INPUT   内存可用于将数据从客户端应用传递给受信任应用（TA）。
- * TEEC_MEM_OUTPUT  内存可用于将数据从受信任应用（TA）传回客户端应用。
+ * TEEC_MEM_INPUT   The Shared Memory can carry data from the client
+ *                  application to the Trusted Application.
+ * TEEC_MEM_OUTPUT  The Shared Memory can carry data from the Trusted
+ *                  Application to the client application.
  */
 #define TEEC_MEM_INPUT   0x00000001
 #define TEEC_MEM_OUTPUT  0x00000002
 
 /**
- * 返回值。类型为 TEEC_Result。
+ * Return values. Type is TEEC_Result
  *
- * TEEC_SUCCESS                 操作成功。
- * TEEC_ERROR_GENERIC           一般性错误，原因不明确。
- * TEEC_ERROR_ACCESS_DENIED     访问权限不足。
- * TEEC_ERROR_CANCEL            操作被取消。
- * TEEC_ERROR_ACCESS_CONFLICT   并发访问导致冲突。
- * TEEC_ERROR_EXCESS_DATA       传入的数据超过请求操作允许的大小。
- * TEEC_ERROR_BAD_FORMAT        输入数据格式无效。
- * TEEC_ERROR_BAD_PARAMETERS    输入参数无效。
- * TEEC_ERROR_BAD_STATE         当前状态下不允许执行该操作。
- * TEEC_ERROR_ITEM_NOT_FOUND    未找到请求的数据项。
- * TEEC_ERROR_NOT_IMPLEMENTED   请求的操作应存在但尚未实现。
- * TEEC_ERROR_NOT_SUPPORTED     请求的操作在本实现中不受支持。
- * TEEC_ERROR_NO_DATA           缺少预期的数据。
- * TEEC_ERROR_OUT_OF_MEMORY     系统资源耗尽。
- * TEEC_ERROR_BUSY              系统正忙于处理其他任务。
- * TEEC_ERROR_COMMUNICATION     与远端通信失败。
- * TEEC_ERROR_SECURITY          检测到安全错误。
- * TEEC_ERROR_SHORT_BUFFER      提供的缓冲区太短，无法容纳输出。
- * TEEC_ERROR_EXTERNAL_CANCEL   由 Trusted User Interface 规范定义：外部事件导致。
- *                              用户界面操作被中止。
- * TEEC_ERROR_TARGET_DEAD       TA 已终止。
+ * TEEC_SUCCESS                 The operation was successful.
+ * TEEC_ERROR_GENERIC           Non-specific cause.
+ * TEEC_ERROR_ACCESS_DENIED     Access privileges are not sufficient.
+ * TEEC_ERROR_CANCEL            The operation was canceled.
+ * TEEC_ERROR_ACCESS_CONFLICT   Concurrent accesses caused conflict.
+ * TEEC_ERROR_EXCESS_DATA       Too much data for the requested operation was
+ *                              passed.
+ * TEEC_ERROR_BAD_FORMAT        Input data was of invalid format.
+ * TEEC_ERROR_BAD_PARAMETERS    Input parameters were invalid.
+ * TEEC_ERROR_BAD_STATE         Operation is not valid in the current state.
+ * TEEC_ERROR_ITEM_NOT_FOUND    The requested data item is not found.
+ * TEEC_ERROR_NOT_IMPLEMENTED   The requested operation should exist but is not
+ *                              yet implemented.
+ * TEEC_ERROR_NOT_SUPPORTED     The requested operation is valid but is not
+ *                              supported in this implementation.
+ * TEEC_ERROR_NO_DATA           Expected data was missing.
+ * TEEC_ERROR_OUT_OF_MEMORY     System ran out of resources.
+ * TEEC_ERROR_BUSY              The system is busy working on something else.
+ * TEEC_ERROR_COMMUNICATION     Communication with a remote party failed.
+ * TEEC_ERROR_SECURITY          A security fault was detected.
+ * TEEC_ERROR_SHORT_BUFFER      The supplied buffer is too short for the
+ *                              generated output.
+ * TEE_ERROR_EXTERNAL_CANCEL    Defined by the Trusted User Interface
+ *                              specification: An external event has caused a
+ *                              User Interface operation to be aborted.
+ * TEEC_ERROR_EXTERNAL_CANCEL   Deprecated: not specified in client API, use
+ *                              TEE_ERROR_EXTERNAL_CANCEL intead.
+ * TEE_ERROR_OVERFLOW           Internal TEE error – documented for completeness
+ * TEE_ERROR_TARGET_DEAD        The Trusted Application has terminated.
+ * TEEC_ERROR_TARGET_DEAD       The Trusted Application has terminated.
+ * TEE_ERROR_STORAGE_NO_SPACE   Internal TEE error – documented for completeness
+ * TEEC_ERROR_STORAGE_NO_SPACE  Deprecated: not specified in client API, use
+ *                              TEE_ERROR_STORAGE_NO_SPACE instead.
+ * TEE_ERROR_MAC_INVALID        Internal TEE error – documented for completeness
+ * TEE_ERROR_SIGNATURE_INVALID  Internal TEE error – documented for completeness
+ * TEE_ERROR_TIME_NOT_SET       Internal TEE error – documented for completeness
+ * TEE_ERROR_TIME_NEEDS_RESET   Internal TEE error – documented for completeness
  */
 
 /**
- *  标准定义的错误码
+ *  Standard defined error codes.
  */
 #define TEEC_SUCCESS                       0x00000000
+#define TEEC_ERROR_STORAGE_NOT_AVAILABLE   0xF0100003
 #define TEEC_ERROR_GENERIC                 0xFFFF0000
 #define TEEC_ERROR_ACCESS_DENIED           0xFFFF0001
 #define TEEC_ERROR_CANCEL                  0xFFFF0002
@@ -127,16 +196,30 @@ extern "C" {
 #define TEEC_ERROR_COMMUNICATION           0xFFFF000E
 #define TEEC_ERROR_SECURITY                0xFFFF000F
 #define TEEC_ERROR_SHORT_BUFFER            0xFFFF0010
-#define TEEC_ERROR_EXTERNAL_CANCEL          0xFFFF0011
+#define TEE_ERROR_EXTERNAL_CANCEL          0xFFFF0011
+#define TEEC_ERROR_EXTERNAL_CANCEL         0xFFFF0011
+#define TEE_ERROR_OVERFLOW                 0xFFFF300F
+#define TEE_ERROR_TARGET_DEAD              0xFFFF3024
 #define TEEC_ERROR_TARGET_DEAD             0xFFFF3024
+#define TEE_ERROR_STORAGE_NO_SPACE         0xFFFF3041
+#define TEEC_ERROR_STORAGE_NO_SPACE        0xFFFF3041
+#define TEE_ERROR_MAC_INVALID              0xFFFF3071
+#define TEE_ERROR_SIGNATURE_INVALID        0xFFFF3072
+#define TEE_ERROR_TIME_NOT_SET             0xFFFF5000
+#define TEE_ERROR_TIME_NEEDS_RESET         0xFFFF5001
 
 /**
- * 错误来源（类型为 TEEC_ErrorOrigin），用于指示某个返回值来自软件栈的哪一层。
+ * Function error origins, of type TEEC_ErrorOrigin. These indicate where in
+ * the software stack a particular return value originates from.
  *
- * TEEC_ORIGIN_API          错误来源于 TEE 客户端 API 的实现。
- * TEEC_ORIGIN_COMMS        错误来源于底层通信栈（负责连接 rich OS 与 TEE）。
- * TEEC_ORIGIN_TEE          错误来源于通用的 TEE 代码。
- * TEEC_ORIGIN_TRUSTED_APP  错误来源于受信任应用（TA）代码。
+ * TEEC_ORIGIN_API          The error originated within the TEE Client API
+ *                          implementation.
+ * TEEC_ORIGIN_COMMS        The error originated within the underlying
+ *                          communications stack linking the rich OS with
+ *                          the TEE.
+ * TEEC_ORIGIN_TEE          The error originated within the common TEE code.
+ * TEEC_ORIGIN_TRUSTED_APP  The error originated within the Trusted Application
+ *                          code.
  */
 #define TEEC_ORIGIN_API          0x00000001
 #define TEEC_ORIGIN_COMMS        0x00000002
@@ -144,14 +227,20 @@ extern "C" {
 #define TEEC_ORIGIN_TRUSTED_APP  0x00000004
 
 /**
- * 会话登录方法，用于作为 `TEEC_OpenSession()` 的 `connectionMethod` 参数，类型为 `uint32_t`。
+ * Session login methods, for use in TEEC_OpenSession() as parameter
+ * connectionMethod. Type is uint32_t.
  *
- * TEEC_LOGIN_PUBLIC    	不提供登录数据。
- * TEEC_LOGIN_USER         	提供关于运行客户端进程的用户的登录数据。
- * TEEC_LOGIN_GROUP        	提供关于运行客户端进程的组的登录数据。
- * TEEC_LOGIN_APPLICATION  	提供关于运行的客户端应用自身的登录数据。
- * TEEC_LOGIN_USER_APPLICATION  提供关于用户和运行的客户端应用自身的登录数据。
- * TEEC_LOGIN_GROUP_APPLICATION 提供关于组和运行的客户端应用自身的登录数据。
+ * TEEC_LOGIN_PUBLIC    	 No login data is provided.
+ * TEEC_LOGIN_USER         	Login data about the user running the Client
+ *                         	Application process is provided.
+ * TEEC_LOGIN_GROUP        	Login data about the group running the Client
+ *                         	Application process is provided.
+ * TEEC_LOGIN_APPLICATION  	Login data about the running Client Application
+ *                         	itself is provided.
+ * TEEC_LOGIN_USER_APPLICATION  Login data about the user and the running
+ *                          	Client Application itself is provided.
+ * TEEC_LOGIN_GROUP_APPLICATION Login data about the group and the running
+ *                          	Client Application itself is provided.
  */
 #define TEEC_LOGIN_PUBLIC       0x00000000
 #define TEEC_LOGIN_USER         0x00000001
@@ -161,30 +250,32 @@ extern "C" {
 #define TEEC_LOGIN_GROUP_APPLICATION  0x00000006
 
 /**
- * 根据提供的类型对 `paramTypes` 进行编码。
+ * Encode the paramTypes according to the supplied types.
  *
- * @param p0 第一个参数的类型。
- * @param p1 第二个参数的类型。
- * @param p2 第三个参数的类型。
- * @param p3 第四个参数的类型。
+ * @param p0 The first param type.
+ * @param p1 The second param type.
+ * @param p2 The third param type.
+ * @param p3 The fourth param type.
  */
 #define TEEC_PARAM_TYPES(p0, p1, p2, p3) \
 	((p0) | ((p1) << 4) | ((p2) << 8) | ((p3) << 12))
 
 /**
- * 从 `paramType` 中获取第 i 个参数的类型。
+ * Get the i_th param type from the paramType.
  *
- * @param p `paramType` 的值。
- * @param i 要获取类型的第 i 个参数（从 0 开始）。
+ * @param p The paramType.
+ * @param i The i-th parameter to get the type for.
  */
 #define TEEC_PARAM_TYPE_GET(p, i) (((p) >> (i * 4)) & 0xF)
 
 typedef uint32_t TEEC_Result;
 
 /**
- * struct TEEC_Context - 表示客户端应用与 TEE 之间的连接。
+ * struct TEEC_Context - Represents a connection between a client application
+ * and a TEE.
  */
 typedef struct {
+	/* Implementation defined */
 	struct {
 		int fd;
 		bool reg_mem;
@@ -193,8 +284,9 @@ typedef struct {
 } TEEC_Context;
 
 /**
- * 类型表示按照 RFC4122 定义的全局唯一资源标识符（UUID）。
- * 这些 UUID 用于标识受信任应用（Trusted Applications，TA）。
+ * This type contains a Universally Unique Resource Identifier (UUID) type as
+ * defined in RFC4122. These UUID values are used to identify Trusted
+ * Applications.
  */
 typedef struct {
 	uint32_t timeLow;
@@ -204,20 +296,28 @@ typedef struct {
 } TEEC_UUID;
 
 /**
- * struct TEEC_SharedMemory - 客户端应用和受信任代码之间传输数据的内存。
+ * struct TEEC_SharedMemory - Memory to transfer data between a client
+ * application and trusted code.
  *
- * @param buffer      要与 TEE 共享或已共享的内存缓冲区。
- * @param size        缓冲区的字节大小。
- * @param flags       表示缓冲区属性的位向量。
- *                    该位向量可以包含 TEEC_MEM_INPUT 和/或 TEEC_MEM_OUTPUT 标志。
+ * @param buffer      The memory buffer which is to be, or has been, shared
+ *                    with the TEE.
+ * @param size        The size, in bytes, of the memory buffer.
+ * @param flags       Bit-vector which holds properties of buffer.
+ *                    The bit-vector can contain either or both of the
+ *                    TEEC_MEM_INPUT and TEEC_MEM_OUTPUT flags.
  *
- * 内存块是在客户端应用程序地址空间中分配的一段内存，
- * 可用于在该客户端应用与受信任应用之间传输数据。使用者负责填充 `buffer` 指针。
+ * A shared memory block is a region of memory allocated in the context of the
+ * client application memory space that can be used to transfer data between
+ * that client application and a trusted application. The user of this struct
+ * is responsible to populate the buffer pointer.
  */
 typedef struct {
 	void *buffer;
 	size_t size;
 	uint32_t flags;
+	/*
+	 * Implementation defined
+	 */
 	struct {
 		int id;
 		size_t alloced_size;
@@ -228,13 +328,16 @@ typedef struct {
 } TEEC_SharedMemory;
 
 /**
- * struct TEEC_TempMemoryReference - 临时内存引用，用于在客户端应用和受信任代码
- * 之间传输数据，仅在单次操作的持续期间有效。
+ * struct TEEC_TempMemoryReference - Temporary memory to transfer data between
+ * a client application and trusted code, only used for the duration of the
+ * operation.
  *
- * @param buffer  要传输数据给 TEE 的内存缓冲区。
- * @param size    缓冲区的字节大小。
+ * @param buffer  The memory buffer which is to be, or has been shared with
+ *                the TEE.
+ * @param size    The size, in bytes, of the memory buffer.
  *
- * 该结构表示在操作期间临时注册的内存缓冲区。
+ * A memory buffer that is registered temporarily for the duration of the
+ * operation to be called.
  */
 typedef struct {
 	void *buffer;
@@ -242,15 +345,18 @@ typedef struct {
 } TEEC_TempMemoryReference;
 
 /**
- * struct TEEC_RegisteredMemoryReference - 使用预先注册或预分配的内存块在
-/// 客户端应用和受信任代码之间传输数据。
+ * struct TEEC_RegisteredMemoryReference - use a pre-registered or
+ * pre-allocated shared memory block of memory to transfer data between
+ * a client application and trusted code.
  *
- * @param parent  指向一个 `TEEC_SharedMemory` 结构。该内存引用可以表示整个
- *                内存或其中的一部分。不得为 NULL。
+ * @param parent  Points to a shared memory structure. The memory reference
+ *                may utilize the whole shared memory or only a part of it.
+ *                Must not be NULL
  *
- * @param size    引用区域的字节大小。
+ * @param size    The size, in bytes, of the memory buffer.
  *
- * @param offset  从内存块起始处到被引用区域的字节偏移量。
+ * @param offset  The offset, in bytes, of the referenced memory region from
+ *                the start of the shared memory block.
  *
  */
 typedef struct {
@@ -260,14 +366,14 @@ typedef struct {
 } TEEC_RegisteredMemoryReference;
 
 /**
- * struct TEEC_Value - 小型原始数据容器。
+ * struct TEEC_Value - Small raw data container
  *
- * 此结构可用于在客户端应用与受信任代码之间传递少量原始数据，替代
- * 分配共享内存缓冲区的开销。
+ * Instead of allocating a shared memory buffer this structure can be used
+ * to pass small raw data between a client application and trusted code.
  *
- * @param a  第一个整数字段。
+ * @param a  The first integer value.
  *
- * @param b  第二个整数字段。
+ * @param b  The second value.
  */
 typedef struct {
 	uint32_t a;
@@ -275,14 +381,18 @@ typedef struct {
 } TEEC_Value;
 
 /**
- * union TEEC_Parameter - 传递数据时使用的内存容器，可以包含共享内存引用、
- *                        其部分区域或小型原始数据容器。
+ * union TEEC_Parameter - Memory container to be used when passing data between
+ *                        client application and trusted code.
  *
- * @param tmpref  临时内存引用，仅在操作期间有效。
+ * Either the client uses a shared memory reference, parts of it or a small raw
+ * data container.
  *
- * @param memref  整个内存或其部分区域的引用。
+ * @param tmpref  A temporary memory reference only valid for the duration
+ *                of the operation.
  *
- * @param value   小型原始数据容器。
+ * @param memref  The entire shared memory or parts of it.
+ *
+ * @param value   The small raw data container to use
  */
 typedef union {
 	TEEC_TempMemoryReference tmpref;
@@ -291,9 +401,11 @@ typedef union {
 } TEEC_Parameter;
 
 /**
- * struct TEEC_Session - 表示客户端应用与受信任应用之间的会话连接。
+ * struct TEEC_Session - Represents a connection between a client application
+ * and a trusted application.
  */
 typedef struct {
+	/* Implementation defined */
 	struct {
 		TEEC_Context *ctx;
 		uint32_t session_id;
@@ -301,64 +413,85 @@ typedef struct {
 } TEEC_Session;
 
 /**
- * struct TEEC_Operation - 保存用于 `TEEC_InvokeCommand()` 的信息和内存引用。
+ * struct TEEC_Operation - Holds information and memory references used in
+ * TEEC_InvokeCommand().
  *
- * @param   started     如果客户端希望能够取消即将执行的操作，必须将该字段
- *                      初始化为 0。
- * @param   paramTypes  表示传递参数类型。使用 `TEEC_PARAM_TYPES` 宏来生成
- *                      正确的标志。若为 0，则表示所有参数均为 `TEEC_NONE`。
- * @param   params      类型为 `TEEC_Parameter` 的参数数组。
- * @param   imp         实现定义字段。imp 中包含 `session` 字段，表示
- *                      与该操作关联的最近一次会话的内部指针。
+ * @param   started     Client must initialize to zero if it needs to cancel
+ *                      an operation about to be performed.
+ * @param   paramTypes  Type of data passed. Use TEEC_PARAM_TYPES macro to
+ *                      create the correct flags.
+ *                      0 means TEEC_NONE is passed for all params.
+ * @param   params      Array of parameters of type TEEC_Parameter.
+ * @param   imp         Implementation defined parameter. Here it is a struct
+ *                      containing one parameter: session. session is an
+ *                      internal pointer to the last session used by
+ *                      TEEC_InvokeCommand with this operation.
  *
  */
 typedef struct {
 	uint32_t started;
 	uint32_t paramTypes;
 	TEEC_Parameter params[TEEC_CONFIG_PAYLOAD_REF_COUNT];
+	/* Implementation defined */
 	struct {
 		TEEC_Session *session;
 	} imp;
 } TEEC_Operation;
 
 /**
- * TEEC_InitializeContext() - 初始化一个上下文，保存与指定 TEE 的连接信息。
+ * TEEC_InitializeContext() - Initializes a context holding connection
+ * information on the specific TEE, designated by the name string.
+
+ * @param name    A zero-terminated string identifying the TEE to connect to.
+ *                If name is set to NULL, the default TEE is connected to. NULL
+ *                is the only supported value in this version of the API
+ *                implementation.
  *
- * @param name    指向以 NUL 结尾的字符串，标识要连接的 TEE。如果 `name` 为
- *                NULL，则连接到默认的 TEE。对于本 API 实现，唯一支持的值
- *                是 NULL。
+ * @param context The context structure which is to be initialized.
  *
- * @param context 要初始化的上下文结构体指针。
- *
- * @return TEEC_SUCCESS  初始化成功。
- * @return TEEC_Result   出现错误。
+ * @return TEEC_SUCCESS  The initialization was successful.
+ * @return TEEC_Result   Something failed.
  */
 TEEC_Result TEEC_InitializeContext(const char *name, TEEC_Context *context);
 
 /**
- * TEEC_FinalizeContext() - 销毁保存连接信息的上下文。
+ * TEEC_FinalizeContext() - Destroys a context holding connection information
+ * on the specific TEE.
  *
- * 该函数用于销毁已初始化的 TEE 上下文，关闭客户端应用与 TEE 之间的连接。
- * 仅当与该上下文关联的所有会话已关闭且所有共享内存块已释放时才可调用。
+ * This function destroys an initialized TEE context, closing the connection
+ * between the client application and the TEE. This function must only be
+ * called when all sessions related to this TEE context have been closed and
+ * all shared memory blocks have been released.
  *
- * @param context       要销毁的上下文。
+ * @param context       The context to be destroyed.
  */
 void TEEC_FinalizeContext(TEEC_Context *context);
 
 /**
- * TEEC_OpenSession() - 与指定的受信任应用打开一个新会话。
+ * TEEC_OpenSession() - Opens a new session with the specified trusted
+ *                      application.
  *
- * @param context            已初始化的 TEE 上下文，在其作用域内打开会话。
- * @param session            要初始化的会话结构体指针。
- * @param destination        标识要打开会话的受信任应用的 UUID 结构。
- * @param connectionMethod   要使用的连接方法。
- * @param connectionData     与所选连接方法有关的连接数据。本实现不支持，
- *                           应设置为 NULL。
- * @param operation          用于会话的操作结构。若不需要则传入 NULL。
- * @param returnOrigin       若函数返回非 TEEC_SUCCESS，此参数将保存错误来源。
+ * @param context            The initialized TEE context structure in which
+ *                           scope to open the session.
+ * @param session            The session to initialize.
+ * @param destination        A structure identifying the trusted application
+ *                           with which to open a session.
  *
- * @return TEEC_SUCCESS      成功打开会话。
- * @return TEEC_Result       出现错误。
+ * @param connectionMethod   The connection method to use.
+ * @param connectionData     Any data necessary to connect with the chosen
+ *                           connection method. Not supported, should be set to
+ *                           NULL.
+ * @param operation          An operation structure to use in the session. May
+ *                           be set to NULL to signify no operation structure
+ *                           needed.
+ *
+ * @param returnOrigin       A parameter which will hold the error origin if
+ *                           this function returns any value other than
+ *                           TEEC_SUCCESS.
+ *
+ * @return TEEC_SUCCESS      OpenSession successfully opened a new session.
+ * @return TEEC_Result       Something failed.
+ *
  */
 TEEC_Result TEEC_OpenSession(TEEC_Context *context,
 			     TEEC_Session *session,
@@ -369,22 +502,29 @@ TEEC_Result TEEC_OpenSession(TEEC_Context *context,
 			     uint32_t *returnOrigin);
 
 /**
- * TEEC_CloseSession() - 关闭已与受信任应用打开的会话。
+ * TEEC_CloseSession() - Closes the session which has been opened with the
+ * specific trusted application.
  *
- * @param session 要关闭的会话。
+ * @param session The opened session to close.
  */
 void TEEC_CloseSession(TEEC_Session *session);
 
 /**
- * TEEC_InvokeCommand() - 在指定的受信任应用中执行命令。
+ * TEEC_InvokeCommand() - Executes a command in the specified trusted
+ * application.
  *
- * @param session        已打开的受信任应用会话句柄。
- * @param commandID      要在受信任应用中调用的命令标识符。
- * @param operation      用于调用命令的操作结构；若不需要则传入 NULL。
- * @param returnOrigin   若函数返回非 TEEC_SUCCESS，此参数将保存错误来源。
+ * @param session        A handle to an open connection to the trusted
+ *                       application.
+ * @param commandID      Identifier of the command in the trusted application
+ *                       to invoke.
+ * @param operation      An operation structure to use in the invoke command.
+ *                       May be set to NULL to signify no operation structure
+ *                       needed.
+ * @param returnOrigin   A parameter which will hold the error origin if this
+ *                       function returns any value other than TEEC_SUCCESS.
  *
- * @return TEEC_SUCCESS  操作成功。
- * @return TEEC_Result   出现错误。
+ * @return TEEC_SUCCESS  OpenSession successfully opened a new session.
+ * @return TEEC_Result   Something failed.
  */
 TEEC_Result TEEC_InvokeCommand(TEEC_Session *session,
 			       uint32_t commandID,
@@ -392,43 +532,47 @@ TEEC_Result TEEC_InvokeCommand(TEEC_Session *session,
 			       uint32_t *returnOrigin);
 
 /**
- * TEEC_RegisterSharedMemory() - 将现有内存块注册为在指定上下文作用域内的
- * 共享内存块。
+ * TEEC_RegisterSharedMemory() - Register a block of existing memory as a
+ * shared block within the scope of the specified context.
  *
- * @param context    已初始化的 TEE 上下文。
- * @param sharedMem  要注册的共享内存结构指针。
+ * @param context    The initialized TEE context structure in which scope to
+ *                   open the session.
+ * @param sharedMem  pointer to the shared memory structure to register.
  *
- * @return TEEC_SUCCESS              注册成功。
- * @return TEEC_ERROR_OUT_OF_MEMORY  内存不足。
- * @return TEEC_Result               其他错误。
+ * @return TEEC_SUCCESS              The registration was successful.
+ * @return TEEC_ERROR_OUT_OF_MEMORY  Memory exhaustion.
+ * @return TEEC_Result               Something failed.
  */
 TEEC_Result TEEC_RegisterSharedMemory(TEEC_Context *context,
 				      TEEC_SharedMemory *sharedMem);
 
 /**
- * TEEC_AllocateSharedMemory() - 为 TEE 分配共享内存。
+ * TEEC_AllocateSharedMemory() - Allocate shared memory for TEE.
  *
- * @param context     已初始化的 TEE 上下文。
- * @param sharedMem   指向要分配的共享内存结构的指针（由调用者填写希望的属性）。
+ * @param context     The initialized TEE context structure in which scope to
+ *                    open the session.
+ * @param sharedMem   Pointer to the allocated shared memory.
  *
- * @return TEEC_SUCCESS              分配/注册成功。
- * @return TEEC_ERROR_OUT_OF_MEMORY  内存不足。
- * @return TEEC_Result               其他错误。
+ * @return TEEC_SUCCESS              The registration was successful.
+ * @return TEEC_ERROR_OUT_OF_MEMORY  Memory exhaustion.
+ * @return TEEC_Result               Something failed.
  */
 TEEC_Result TEEC_AllocateSharedMemory(TEEC_Context *context,
 				      TEEC_SharedMemory *sharedMem);
 
 /**
- * TEEC_ReleaseSharedMemory() - 释放或取消注册共享内存。
+ * TEEC_ReleaseSharedMemory() - Free or deregister the shared memory.
  *
- * @param sharedMem  要释放或取消注册的共享内存指针。
+ * @param sharedMem  Pointer to the shared memory to be freed.
  */
 void TEEC_ReleaseSharedMemory(TEEC_SharedMemory *sharedMemory);
 
 /**
- * TEEC_RequestCancellation() - 请求取消正在等待的打开会话或命令调用。
+ * TEEC_RequestCancellation() - Request the cancellation of a pending open
+ *                              session or command invocation.
  *
- * @param operation 指向先前传递给 open session 或 invoke 的操作结构的指针。
+ * @param operation Pointer to an operation previously passed to open session
+ *                  or invoke.
  */
 void TEEC_RequestCancellation(TEEC_Operation *operation);
 

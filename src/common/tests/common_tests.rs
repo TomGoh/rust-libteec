@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright (C) 2025-2026 KylinSoft Co., Ltd. <https://www.kylinos.cn/>
+// See LICENSES for license details.
+
 #[cfg(test)]
 mod protocol_tests {
     #[test]
@@ -22,7 +26,7 @@ mod protocol_tests {
 
     #[test]
     fn test_packet_handler() {
-        use cc_common::protocol::{CHUNK_SIZE, PacketHeader, PacketType};
+        use cc_common::protocol::{PacketHeader, PacketType, CHUNK_SIZE};
         use core::mem;
 
         // 测试协议类型转换

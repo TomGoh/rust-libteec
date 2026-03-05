@@ -200,3 +200,12 @@
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+-------------------------------------------------------------------------------
+This product includes the following third-party code:
+The code in `src/error.rs` and
+`teec-api-types/src/lib.rs` is modified based on
+teaclave-trustzone-sdk (Apache License, Version 2.0).
+The code in `c-examples/include/tee_client_api.h` and
+`c-examples/include/tee_client_api_extensions.h` is either copied from or inspired by
+the optee_client (BSD-2-Clause License).
