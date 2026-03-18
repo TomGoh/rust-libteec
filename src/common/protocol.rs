@@ -151,3 +151,57 @@ impl From<u32> for TEE_ParamType {
         }
     }
 }
+
+#[cfg(test)]
+mod protocol_tests {
+    use super::*;
+
+    #[test]
+    fn test_tee_param_type_from_u32() {
+        // 测试 TEE_ParamType 的 From<u32> 实现 - 覆盖所有分支
+        assert_eq!(TEE_ParamType::from(0), TEE_ParamType::None);
+        assert_eq!(TEE_ParamType::from(1), TEE_ParamType::ValueInput);
+        assert_eq!(TEE_ParamType::from(2), TEE_ParamType::ValueOutput);
+        assert_eq!(TEE_ParamType::from(3), TEE_ParamType::ValueInout);
+        assert_eq!(TEE_ParamType::from(4), TEE_ParamType::None); // 未知值 -> None
+        assert_eq!(TEE_ParamType::from(5), TEE_ParamType::MemrefInput);
+        assert_eq!(TEE_ParamType::from(6), TEE_ParamType::MemrefOutput);
+        assert_eq!(TEE_ParamType::from(7), TEE_ParamType::MemrefInout);
+        assert_eq!(TEE_ParamType::from(8), TEE_ParamType::None); // 未知值 -> None
+        assert_eq!(TEE_ParamType::from(99), TEE_ParamType::None); // 未知值 -> None
+        assert_eq!(TEE_ParamType::from(255), TEE_ParamType::None); // 边界值
+    }
+
+    #[test]
+    fn test_tee_value_default() {
+        // 测试 TEE_Value 的 Default trait
+        let default_val = TEE_Value::default();
+        assert_eq!(default_val.a, 0);
+        assert_eq!(default_val.b, 0);
+    }
+
+    #[test]
+    fn test_tee_parameter_default() {
+        // 测试 TEE_Parameter 的 Default trait
+        let default_param = TEE_Parameter::default();
+        assert_eq!(default_param.param_type, TEE_ParamType::None);
+        assert_eq!(default_param.param.value.a, 0);
+        assert_eq!(default_param.param.value.b, 0);
+        assert!(default_param.param.data.is_empty());
+    }
+
+    #[test]
+    fn test_packet_header_serialization_roundtrip() {
+        // 测试 PacketHeader 序列化/反序列化的往返一致性
+        let original = PacketHeader {
+            data_type: 0x1234_5678_9ABC_DEF0,
+            data_size: 0xFEDC_BA98_7654_3210,
+        };
+
+        let bytes = original.as_bytes();
+        let restored = PacketHeader::from_bytes(bytes);
+
+        assert_eq!(original.data_type, restored.data_type);
+        assert_eq!(original.data_size, restored.data_size);
+    }
+}

@@ -113,6 +113,14 @@ release:
 	$(MAKE) build BUILD_MODE=release
 	@echo "Release build completed"
 
+.PHONY: coverage
+coverage:
+	mkdir -p coverage-report
+	cargo tarpaulin --out html --output-dir coverage-report --workspace --no-fail-fast --skip-clean --engine llvm
+	cargo tarpaulin --out xml --output-dir coverage-report --workspace --no-fail-fast --skip-clean --engine llvm
+	mv -f coverage-report/tarpaulin-report.html coverage-report/coverage.html
+	mv -f coverage-report/cobertura.xml coverage-report/coverage.xml
+
 PREFIX ?= /usr/local
 LIBDIR ?= $(PREFIX)$(shell echo /usr/lib/$$(uname -m)-linux-gnu)/
 INCLUDE_DIR ?= $(PREFIX)/usr/include/cc-teec/

@@ -11,7 +11,7 @@ use std::{
     sync::Arc,
 };
 
-use log::{debug, error};
+use log::{debug, warn};
 use mbedtls::{
     Result as TlsResult,
     error::codes,
@@ -50,10 +50,10 @@ impl CcClient {
         let entropy = Arc::new(mbedtls::rng::OsEntropy::new());
         let rng = Arc::new(CtrDrbg::new(entropy, None)?);
         let cipher_suites: Vec<i32> = vec![
-            PskWithSm4128GcmSm3.into(),
+            EcdhePskWithSm4128GcmSm3.into(),
             DhePskWithSm4128GcmSm3.into(),
             RsaPskWithSm4128GcmSm3.into(),
-            EcdhePskWithSm4128GcmSm3.into(),
+            PskWithSm4128GcmSm3.into(),
             0,
         ];
         let psk = generate_psk()?;
@@ -70,15 +70,18 @@ impl CcClient {
         let mut client = VirgeClient::new(vconfig);
 
         client.connect().map_err(|e| {
-            error!("VirgeClient 连接失败：{e}");
+            warn!("VirgeClient 连接失败：{e}");
             mbedtls::Error::LowLevel(codes::NetConnectFailed)
         })?;
 
         // 进行握手
         ctx.establish(client, None).map_err(|e| {
-            error!("与服务端握手失败：{e}");
+            warn!("与服务端握手失败：{e}");
             e
         })?;
+
+        let ciphersuite = ctx.ciphersuite();
+        debug!("与服务端握手成功，ciphersuite: {:4x?}", ciphersuite);
 
         Ok(Self { ctx })
     }
@@ -96,7 +99,7 @@ impl CcClient {
 
         // 先发送协议头
         self.ctx.write_all(header.as_bytes()).map_err(|e| {
-            error!("客户端：发送协议头失败：{e}");
+            warn!("客户端：发送协议头失败：{e}");
             e
         })?;
 
@@ -120,14 +123,14 @@ impl CcClient {
             debug!("客户端：发送数据：{data:x?}");
             self.ctx.write_all(data)?;
             self.ctx.read_exact(&mut tmp).map_err(|e| {
-                error!("客户端：接收临时数据失败：{e}");
+                warn!("客户端：接收临时数据失败：{e}");
                 e
             })?;
         } else {
             for chunk in data.chunks(chunk_size) {
                 self.ctx.write_all(chunk)?;
                 self.ctx.read_exact(&mut tmp).map_err(|e| {
-                    error!("客户端：接收临时数据失败：{e}");
+                    warn!("客户端：接收临时数据失败：{e}");
                     e
                 })?;
             }

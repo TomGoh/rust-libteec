@@ -198,3 +198,157 @@ pub enum ErrorOrigin {
     #[default]
     UNKNOWN,
 }
+
+#[cfg(test)]
+mod teec_error_tests {
+    use super::*;
+
+    #[test]
+    fn test_error_types_and_methods() {
+        // 测试 ErrorKind 的 as_str 方法
+        assert_eq!(ErrorKind::Generic.as_str(), "Non-specific cause.");
+        assert_eq!(
+            ErrorKind::AccessDenied.as_str(),
+            "Access privileges are not sufficient."
+        );
+        assert_eq!(ErrorKind::Cancel.as_str(), "The operation was canceled.");
+        assert_eq!(
+            ErrorKind::AccessConflict.as_str(),
+            "Concurrent accesses caused conflict."
+        );
+        assert_eq!(
+            ErrorKind::ExcessData.as_str(),
+            "Too much data for the requested operation was passed."
+        );
+        assert_eq!(
+            ErrorKind::BadFormat.as_str(),
+            "Input data was of invalid format."
+        );
+        assert_eq!(
+            ErrorKind::BadParameters.as_str(),
+            "Input parameters were invalid."
+        );
+        assert_eq!(
+            ErrorKind::BadState.as_str(),
+            "Operation is not valid in the current state."
+        );
+        assert_eq!(
+            ErrorKind::ItemNotFound.as_str(),
+            "The requested data item is not found."
+        );
+        assert_eq!(
+            ErrorKind::NotImplemented.as_str(),
+            "The requested operation should exist but is not yet implemented."
+        );
+        assert_eq!(
+            ErrorKind::NotSupported.as_str(),
+            "The requested operation is valid but is not supported in this implementation."
+        );
+        assert_eq!(ErrorKind::NoData.as_str(), "Expected data was missing.");
+        assert_eq!(
+            ErrorKind::OutOfMemory.as_str(),
+            "System ran out of resources."
+        );
+        assert_eq!(
+            ErrorKind::Busy.as_str(),
+            "The system is busy working on something else."
+        );
+        assert_eq!(
+            ErrorKind::Communication.as_str(),
+            "Communication with a remote party failed."
+        );
+        assert_eq!(
+            ErrorKind::Security.as_str(),
+            "A security fault was detected."
+        );
+        assert_eq!(
+            ErrorKind::ShortBuffer.as_str(),
+            "The supplied buffer is too short for the generated output."
+        );
+        assert_eq!(ErrorKind::ExternalCancel.as_str(), "Undocumented.");
+        assert_eq!(
+            ErrorKind::TargetDead.as_str(),
+            "Trusted Application has panicked during the operation."
+        );
+        assert_eq!(ErrorKind::Unknown.as_str(), "Unknown error.");
+
+        // 测试 Error 的创建和访问方法
+        let error = Error::new(ErrorKind::BadParameters);
+        assert_eq!(error.kind(), ErrorKind::BadParameters);
+        assert_eq!(error.origin(), None);
+
+        // 测试 from_raw_error 方法
+        let raw_error = Error::from_raw_error(ErrorKind::Generic.into());
+        assert_eq!(raw_error.kind(), ErrorKind::Generic);
+
+        // 测试 with_origin 方法
+        let error_with_origin = Error::new(ErrorKind::Generic).with_origin(ErrorOrigin::API);
+        assert_eq!(error_with_origin.origin(), Some(ErrorOrigin::API));
+
+        // 测试 raw_code 方法
+        assert_eq!(error.raw_code(), ErrorKind::BadParameters.into());
+
+        // 测试 message 方法
+        assert_eq!(error.message(), "Input parameters were invalid.");
+
+        // 测试 Debug 格式化
+        let debug_str = format!("{:?}", error);
+        assert!(debug_str.contains("错误代码"));
+
+        // 测试 Display 格式化
+        let display_str = format!("{}", error);
+        assert!(display_str.contains("错误代码"));
+
+        // 测试 From trait
+        let from_kind: Error = ErrorKind::OutOfMemory.into();
+        assert_eq!(from_kind.kind(), ErrorKind::OutOfMemory);
+
+        // 测试 ErrorOrigin 的转换
+        assert_eq!(u32::from(ErrorOrigin::API), raw::TEEC_ORIGIN_API);
+        assert_eq!(u32::from(ErrorOrigin::COMMS), raw::TEEC_ORIGIN_COMMS);
+        assert_eq!(u32::from(ErrorOrigin::TEE), raw::TEEC_ORIGIN_TEE);
+        assert_eq!(u32::from(ErrorOrigin::TA), raw::TEEC_ORIGIN_TRUSTED_APP);
+    }
+
+    #[test]
+    fn test_error_kind_all_variants_as_str() {
+        // 测试所有 ErrorKind 变体
+        let error_kinds = vec![
+            ErrorKind::Generic,
+            ErrorKind::AccessDenied,
+            ErrorKind::Cancel,
+            ErrorKind::AccessConflict,
+            ErrorKind::ExcessData,
+            ErrorKind::BadFormat,
+            ErrorKind::BadParameters,
+            ErrorKind::BadState,
+            ErrorKind::ItemNotFound,
+            ErrorKind::NotImplemented,
+            ErrorKind::NotSupported,
+            ErrorKind::NoData,
+            ErrorKind::OutOfMemory,
+            ErrorKind::Busy,
+            ErrorKind::Communication,
+            ErrorKind::Security,
+            ErrorKind::ShortBuffer,
+            ErrorKind::ExternalCancel,
+            ErrorKind::TargetDead,
+            ErrorKind::Unknown,
+        ];
+
+        for kind in error_kinds {
+            let error = Error::new(kind);
+            // 调用 kind 方法不应该崩溃
+            let _ = error.kind();
+        }
+    }
+
+    /// 测试 ErrorOrigin 到 u32 的转换
+    #[test]
+    fn test_error_origin_to_u32() {
+        assert_eq!(u32::from(ErrorOrigin::API), raw::TEEC_ORIGIN_API);
+        assert_eq!(u32::from(ErrorOrigin::COMMS), raw::TEEC_ORIGIN_COMMS);
+        assert_eq!(u32::from(ErrorOrigin::TEE), raw::TEEC_ORIGIN_TEE);
+        assert_eq!(u32::from(ErrorOrigin::TA), raw::TEEC_ORIGIN_TRUSTED_APP);
+    }
+}

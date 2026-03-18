@@ -63,7 +63,7 @@ static TEEC_Result box_generate_key(uint32_t cmd_id, struct box_data *data)
                                      TEEC_MEMREF_TEMP_OUTPUT,
                                      TEEC_NONE, TEEC_NONE);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
     op.params[1].tmpref.buffer = data->key_auth;
     op.params[1].tmpref.size = data->key_auth_size;
 
@@ -83,7 +83,7 @@ static TEEC_Result box_destroy_key(uint32_t cmd_id, struct box_data *data)
                                      TEEC_VALUE_OUTPUT,
                                      TEEC_NONE, TEEC_NONE);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
 
     res = invoke_tee_command(&uuid, cmd_id, &op);
     data->result = op.params[1].value.a;
@@ -104,7 +104,7 @@ static TEEC_Result box_key_is_exist(uint32_t cmd_id, struct box_data *data)
                                      TEEC_VALUE_OUTPUT,
                                      TEEC_NONE, TEEC_NONE);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
 
     res = invoke_tee_command(&uuid, cmd_id, &op);
     data->result = op.params[1].value.a;
@@ -126,7 +126,7 @@ static TEEC_Result box_verify_key(uint32_t cmd_id, struct box_data *data)
                                      TEEC_VALUE_OUTPUT,
                                      TEEC_NONE);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
     op.params[1].tmpref.buffer = data->key_auth;
     op.params[1].tmpref.size = data->key_auth_size;
 
@@ -152,7 +152,7 @@ static TEEC_Result box_encrypt(uint32_t cmd_id, struct box_data *data)
                                      TEEC_MEMREF_TEMP_OUTPUT,
                                      TEEC_NONE);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
     op.params[1].tmpref.buffer = data->plaindata;
     op.params[1].tmpref.size = data->plaindata_size;
     op.params[2].tmpref.buffer = data->cipherdata;
@@ -183,7 +183,7 @@ static TEEC_Result box_decrypt(uint32_t cmd_id, struct box_data *data)
                                      TEEC_MEMREF_TEMP_INPUT,
                                      TEEC_MEMREF_TEMP_OUTPUT);
     op.params[0].tmpref.buffer = (void *)data->key_id;
-    op.params[0].tmpref.size = strlen(data->key_id);
+    op.params[0].tmpref.size = strnlen(data->key_id, NAME_MAX);
     op.params[1].tmpref.buffer = data->key_auth;
     op.params[1].tmpref.size = data->key_auth_size;
     op.params[2].tmpref.buffer = data->cipherdata;
