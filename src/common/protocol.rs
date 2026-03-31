@@ -8,7 +8,7 @@
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
 
-pub const CHUNK_SIZE: u64 = 512; // 512B 分块
+pub const CHUNK_SIZE: u64 = 4096; // 4KB chunks (must match teec_cc_bridge)
 
 /// 数据包类型枚举，定义协议支持的不同操作类型
 #[derive(Debug, PartialEq, Eq, Default)]
