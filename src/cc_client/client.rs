@@ -30,7 +30,7 @@ use virga::client::{ClientConfig, VirgeClient};
 use crate::common::{
     protocol::{CHUNK_SIZE, PacketHeader, PacketType},
     psk::{generate_psk, get_psk_identity},
-    vsock_define::{VSOCK_PORT, VSOCK_SERVER_CID},
+    vsock_define::{VSOCK_PORT, vsock_server_cid},
 };
 
 pub struct CcClient {
@@ -43,7 +43,22 @@ unsafe impl Sync for CcClient {}
 impl CcClient {
     /// 初始化客户端并建立 TLS 连接
     /// 返回建立连接的客户端实例，失败返回TLS错误
+    ///
+    /// CID 解析顺序：`VSOCK_CID` 环境变量 → 编译期常量
+    /// `crate::common::vsock_define::VSOCK_SERVER_CID`（默认 `103`，与历史
+    /// Linux/QEMU 部署保持一致）。需要显式覆盖时请改用
+    /// [`CcClient::init_with_cid`]。
     pub fn init() -> TlsResult<Self> {
+        Self::init_with_cid(vsock_server_cid())
+    }
+
+    /// 使用调用方显式指定的 vsock CID 初始化客户端，跳过环境变量与
+    /// 编译期常量回退。
+    ///
+    /// 使用场景：宿主机由 Android AVF / VirtualizationService 动态分配
+    /// pVM CID，启动器在 fork 子进程之前还无法把 CID 写进环境变量；或
+    /// 测试代码需要在同一进程内连接多个不同 CID 的 TEE 后端。
+    pub fn init_with_cid(cid: u32) -> TlsResult<Self> {
         // 尝试初始化日志系统，如果已经初始化则忽略错误
         // 使用 RUST_LOG 环境变量控制级别，如 RUST_LOG=debug
         let _ = env_logger::try_init();
@@ -66,11 +81,11 @@ impl CcClient {
         config.set_read_timeout(5000); // 5 秒读取超时
 
         let mut ctx = Context::new(Arc::new(config));
-        let vconfig = ClientConfig::new(VSOCK_SERVER_CID, VSOCK_PORT, CHUNK_SIZE as u32, false);
+        let vconfig = ClientConfig::new(cid, VSOCK_PORT, CHUNK_SIZE as u32, false);
         let mut client = VirgeClient::new(vconfig);
 
         client.connect().map_err(|e| {
-            warn!("VirgeClient 连接失败：{e}");
+            warn!("VirgeClient 连接失败 (cid={cid}): {e}");
             mbedtls::Error::LowLevel(codes::NetConnectFailed)
         })?;
 
@@ -81,7 +96,7 @@ impl CcClient {
         })?;
 
         let ciphersuite = ctx.ciphersuite();
-        debug!("与服务端握手成功，ciphersuite: {:4x?}", ciphersuite);
+        debug!("与服务端握手成功 (cid={cid}), ciphersuite: {:4x?}", ciphersuite);
 
         Ok(Self { ctx })
     }
